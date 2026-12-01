@@ -1,0 +1,30 @@
+name: Build Mac VST3
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target Reversa_VST3 --parallel 4
+
+      - name: Find, sign and zip the plugin
+        run: |
+          PLUGIN=$(find build -name "Reversa.vst3" -type d | head -n 1)
+          echo "Found: $PLUGIN"
+          codesign --force --deep -s - "$PLUGIN"
+          mkdir -p out
+          ditto -c -k --keepParent "$PLUGIN" out/Reversa-VST3-Mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reversa-VST3-Mac
+          path: out/Reversa-VST3-Mac.zip
